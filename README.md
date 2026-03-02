@@ -1,0 +1,4 @@
+Design a scholarship plugin for Moodle 5.1 the prompt I gave cLaude was as follows: I would like to buil a scholarship plugin for Moodle5.1 that allows scholarships to be granted to needy students. Currently we hae students paying $7 for each exam. This is regulated by the Availability plug in for Moodle, so the exam becomes available once the student pays. We would like to keep the Availability plugin for normal students but also be bale to offer ascholarship to needy students. We would alos like this to operate so we give them a one-time code that they can use and all theire xmas are free. Tghis code must not be able to be transferred between students.
+The output from Claude is in the files.
+I am unsure if the Clause code / ideas are viable.
+I need someone to chcek what Claude AI has done then to implement it so that we can have a scholarship plugin for Moodel.
