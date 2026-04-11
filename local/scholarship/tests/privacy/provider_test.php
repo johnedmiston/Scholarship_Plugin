@@ -98,6 +98,28 @@ final class provider_test extends provider_testcase {
     }
 
     /**
+     * Context discovery includes email-only issued code recipients.
+     */
+    public function test_get_contexts_for_userid_includes_email_only_recipient(): void {
+        $student = $this->getDataGenerator()->create_user(['email' => 'student@example.com']);
+        $issuer = $this->getDataGenerator()->create_user();
+        $unrelated = $this->getDataGenerator()->create_user(['email' => 'other@example.com']);
+        $system = \context_system::instance();
+
+        $this->generator()->create_code([
+            'code' => 'EMAILCTX',
+            'email' => $student->email,
+            'userid' => null,
+            'created_by' => $issuer->id,
+            'status' => manager::STATUS_ISSUED,
+        ]);
+
+        $this->assertContainsEquals($system->id, provider::get_contexts_for_userid($student->id)->get_contextids());
+        $this->assertContainsEquals($system->id, provider::get_contexts_for_userid($issuer->id)->get_contextids());
+        $this->assertEmpty(provider::get_contexts_for_userid($unrelated->id)->get_contextids());
+    }
+
+    /**
      * User exports include code records and redemption logs for the approved user.
      */
     public function test_export_user_data(): void {
@@ -132,6 +154,45 @@ final class provider_test extends provider_testcase {
         $this->assertCount(1, $logs);
         $this->assertSame('EXPORT1', $logs[0]->code_entered);
         $this->assertSame('192.0.2.5', $logs[0]->ip);
+    }
+
+    /**
+     * User exports include email-only issued code records for the recipient and issuer.
+     */
+    public function test_export_user_data_includes_email_only_recipient_code(): void {
+        $student = $this->getDataGenerator()->create_user(['email' => 'student@example.com']);
+        $issuer = $this->getDataGenerator()->create_user();
+        $system = \context_system::instance();
+
+        $this->generator()->create_code([
+            'code' => 'EMAILDATA',
+            'email' => $student->email,
+            'userid' => null,
+            'created_by' => $issuer->id,
+            'status' => manager::STATUS_ISSUED,
+            'notes' => 'Email-only note',
+        ]);
+
+        provider::export_user_data(new approved_contextlist($student, 'local_scholarship', [$system->id]));
+        $data = writer::with_context($system)->get_data([get_string('pluginname', 'local_scholarship')]);
+        $codes = array_values($data->codes);
+
+        $this->assertCount(1, $codes);
+        $this->assertSame('EMAILDATA', $codes[0]->code);
+        $this->assertSame('student@example.com', $codes[0]->email);
+        $this->assertNull($codes[0]->userid);
+        $this->assertSame((int) $issuer->id, (int) $codes[0]->created_by);
+        $this->assertSame('Email-only note', $codes[0]->notes);
+
+        writer::reset();
+
+        provider::export_user_data(new approved_contextlist($issuer, 'local_scholarship', [$system->id]));
+        $data = writer::with_context($system)->get_data([get_string('pluginname', 'local_scholarship')]);
+        $codes = array_values($data->codes);
+
+        $this->assertCount(1, $codes);
+        $this->assertSame('EMAILDATA', $codes[0]->code);
+        $this->assertSame('student@example.com', $codes[0]->email);
     }
 
     /**
@@ -194,6 +255,46 @@ final class provider_test extends provider_testcase {
         $this->assertSame('other@example.com', $othercode->email);
         $this->assertSame('Keep note', $othercode->notes);
         $this->assertSame('', $log->ip);
+    }
+
+    /**
+     * Deleting a user pseudonymises email-only issued code records for the recipient.
+     */
+    public function test_delete_data_for_user_pseudonymises_email_only_recipient_code(): void {
+        global $DB;
+
+        $student = $this->getDataGenerator()->create_user(['email' => 'student@example.com']);
+        $other = $this->getDataGenerator()->create_user(['email' => 'other@example.com']);
+        $issuer = $this->getDataGenerator()->create_user();
+        $system = \context_system::instance();
+        $studentcode = $this->generator()->create_code([
+            'code' => 'EMAILDEL',
+            'email' => $student->email,
+            'userid' => null,
+            'created_by' => $issuer->id,
+            'status' => manager::STATUS_ISSUED,
+            'notes' => 'Email-only sensitive note',
+        ]);
+        $othercode = $this->generator()->create_code([
+            'code' => 'EMAILKEEP',
+            'email' => $other->email,
+            'userid' => null,
+            'created_by' => $issuer->id,
+            'status' => manager::STATUS_ISSUED,
+            'notes' => 'Keep email-only note',
+        ]);
+
+        provider::delete_data_for_user(new approved_contextlist($student, 'local_scholarship', [$system->id]));
+        $studentcode = $DB->get_record('local_scholarship_codes', ['id' => $studentcode->id], '*', MUST_EXIST);
+        $othercode = $DB->get_record('local_scholarship_codes', ['id' => $othercode->id], '*', MUST_EXIST);
+
+        $this->assertSame('', $studentcode->email);
+        $this->assertSame('', $studentcode->notes);
+        $this->assertNull($studentcode->userid);
+        $this->assertSame((int) $issuer->id, (int) $studentcode->created_by);
+        $this->assertSame(manager::STATUS_ISSUED, $studentcode->status);
+        $this->assertSame('other@example.com', $othercode->email);
+        $this->assertSame('Keep email-only note', $othercode->notes);
     }
 
     /**

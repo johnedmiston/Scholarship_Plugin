@@ -75,15 +75,22 @@ class provider implements
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
+        $email = self::get_normalised_user_email($userid);
+
         $sql = "SELECT ctx.id
                   FROM {context} ctx
                  WHERE ctx.contextlevel = :contextlevel
-                   AND (EXISTS (SELECT 1 FROM {local_scholarship_codes} c WHERE c.userid = :codeuserid OR c.created_by = :createdby)
+                   AND (EXISTS (SELECT 1
+                                   FROM {local_scholarship_codes} c
+                                  WHERE c.userid = :codeuserid
+                                     OR c.created_by = :createdby
+                                     OR c.email = :recipientemail)
                     OR EXISTS (SELECT 1 FROM {local_scholarship_log} l WHERE l.userid = :loguserid))";
         $contextlist->add_from_sql($sql, [
             'contextlevel' => CONTEXT_SYSTEM,
             'codeuserid' => $userid,
             'createdby' => $userid,
+            'recipientemail' => $email,
             'loguserid' => $userid,
         ]);
 
@@ -104,13 +111,14 @@ class provider implements
         }
 
         $userid = $contextlist->get_user()->id;
+        $email = self::normalise_email($contextlist->get_user()->email ?? '');
         $context = \context_system::instance();
         $subcontext = [get_string('pluginname', 'local_scholarship')];
 
         $codes = $DB->get_records_select(
             'local_scholarship_codes',
-            'userid = :userid OR created_by = :createdby',
-            ['userid' => $userid, 'createdby' => $userid],
+            'userid = :userid OR created_by = :createdby OR email = :recipientemail',
+            ['userid' => $userid, 'createdby' => $userid, 'recipientemail' => $email],
             'timecreated ASC'
         );
 
@@ -157,21 +165,53 @@ class provider implements
         }
 
         $userid = $contextlist->get_user()->id;
-        $DB->set_field_select(
-            'local_scholarship_codes',
-            'email',
-            '',
-            'userid = :userid OR created_by = :createdby',
-            ['userid' => $userid, 'createdby' => $userid]
-        );
+        $email = self::normalise_email($contextlist->get_user()->email ?? '');
+        $select = 'userid = :userid OR created_by = :createdby OR email = :recipientemail';
+        $params = [
+            'userid' => $userid,
+            'createdby' => $userid,
+            'recipientemail' => $email,
+        ];
+
         $DB->set_field_select(
             'local_scholarship_codes',
             'notes',
             '',
-            'userid = :userid OR created_by = :createdby',
-            ['userid' => $userid, 'createdby' => $userid]
+            $select,
+            $params
+        );
+        $DB->set_field_select(
+            'local_scholarship_codes',
+            'email',
+            '',
+            $select,
+            $params
         );
         $DB->set_field('local_scholarship_log', 'ip', '', ['userid' => $userid]);
+    }
+
+    /**
+     * Get a user's normalised email address for matching issued code records.
+     *
+     * @param int $userid User ID.
+     * @return string Normalised email address, or an impossible sentinel when none is available.
+     */
+    private static function get_normalised_user_email(int $userid): string {
+        global $DB;
+
+        $email = $DB->get_field('user', 'email', ['id' => $userid]);
+        return self::normalise_email($email ?: '');
+    }
+
+    /**
+     * Normalise an email address for matching scholarship code records.
+     *
+     * @param string $email Raw email address.
+     * @return string Normalised email address, or an impossible sentinel when blank.
+     */
+    private static function normalise_email(string $email): string {
+        $email = clean_param(\core_text::strtolower(trim($email)), PARAM_EMAIL);
+        return $email !== '' ? $email : '__local_scholarship_no_email__';
     }
 
     /**
