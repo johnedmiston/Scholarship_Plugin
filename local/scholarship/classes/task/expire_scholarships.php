@@ -1,0 +1,101 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+
+namespace local_scholarship\task;
+
+use local_scholarship\manager;
+
+/**
+ * Scheduled task for expiring scholarship codes and warning students.
+ *
+ * @package    local_scholarship
+ * @copyright  2026 Scholarship Plugin contributors
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class expire_scholarships extends \core\task\scheduled_task {
+    /**
+     * Get task name.
+     *
+     * @return string
+     */
+    public function get_name(): string {
+        return get_string('task_expire_scholarships', 'local_scholarship');
+    }
+
+    /**
+     * Execute the expiry checks.
+     */
+    public function execute(): void {
+        global $DB;
+
+        $now = time();
+        $inactivitydays = manager::get_config_days('inactivity_days', manager::INACTIVITY_DAYS);
+        $warningdays = manager::get_config_days('warning_days_before', manager::WARNING_DAYS_BEFORE);
+        $inactivitycutoff = $now - ($inactivitydays * DAYSECS);
+        $warningcutoff = $now + ($warningdays * DAYSECS);
+
+        $unredeemed = $DB->get_records_select(
+            'local_scholarship_codes',
+            'status = :status AND timeissueexpires IS NOT NULL AND timeissueexpires < :now',
+            ['status' => manager::STATUS_ISSUED, 'now' => $now]
+        );
+        foreach ($unredeemed as $code) {
+            $DB->set_field('local_scholarship_codes', 'status', manager::STATUS_EXPIRED, ['id' => $code->id]);
+            mtrace("Expired unredeemed scholarship code {$code->id} for {$code->email}");
+        }
+
+        $hardexpired = $DB->get_records_select(
+            'local_scholarship_codes',
+            'status = :status AND timeexpires IS NOT NULL AND timeexpires < :now',
+            ['status' => manager::STATUS_REDEEMED, 'now' => $now]
+        );
+        foreach ($hardexpired as $code) {
+            $DB->set_field('local_scholarship_codes', 'status', manager::STATUS_EXPIRED, ['id' => $code->id]);
+            mtrace("Hard-expired scholarship code {$code->id} for user {$code->userid}");
+        }
+
+        $sql = "SELECT sc.*
+                  FROM {local_scholarship_codes} sc
+                  JOIN {user} u ON u.id = sc.userid
+                 WHERE sc.status = :status
+                   AND u.deleted = 0
+                   AND u.lastaccess > 0
+                   AND u.lastaccess < :cutoff";
+        $inactive = $DB->get_records_sql($sql, [
+            'status' => manager::STATUS_REDEEMED,
+            'cutoff' => $inactivitycutoff,
+        ]);
+
+        foreach ($inactive as $code) {
+            $DB->set_field('local_scholarship_codes', 'status', manager::STATUS_EXPIRED, ['id' => $code->id]);
+            mtrace("Inactivity-expired scholarship code {$code->id} for user {$code->userid}");
+
+            $user = $DB->get_record('user', ['id' => $code->userid, 'deleted' => 0]);
+            if ($user) {
+                \local_scholarship\mailer::send_inactivity_expiry_notice($user);
+            }
+        }
+
+        $expiringsoon = $DB->get_records_select(
+            'local_scholarship_codes',
+            'status = :status AND timeexpires IS NOT NULL AND timeexpires > :now AND timeexpires <= :warningcutoff AND warning_sent = 0',
+            [
+                'status' => manager::STATUS_REDEEMED,
+                'now' => $now,
+                'warningcutoff' => $warningcutoff,
+            ]
+        );
+        foreach ($expiringsoon as $code) {
+            $user = $DB->get_record('user', ['id' => $code->userid, 'deleted' => 0]);
+            if (!$user) {
+                continue;
+            }
+
+            \local_scholarship\mailer::send_expiry_warning($user, (int) $code->timeexpires);
+            $DB->set_field('local_scholarship_codes', 'warning_sent', 1, ['id' => $code->id]);
+            mtrace("Sent scholarship expiry warning for code {$code->id} to user {$code->userid}");
+        }
+
+        mtrace('Scholarship expiry task complete.');
+    }
+}
