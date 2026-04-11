@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="Scholarship Moodle plugins">
+  <description>Moodle coding-standard checks for the Scholarship plugins.</description>
+
+  <rule ref="moodle-extra"/>
+
+  <file>local/scholarship</file>
+  <file>availability/condition/scholarship</file>
+
+  <exclude-pattern>*/yui/build/*</exclude-pattern>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+
+  <arg name="extensions" value="php"/>
+  <config name="testVersion" value="8.2-"/>
+</ruleset>

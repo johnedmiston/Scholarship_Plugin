@@ -1,0 +1,52 @@
+services:
+  web:
+    image: moodlehq/moodle-php-apache:8.4
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./.dev/moodle:/var/www/html
+      - ./local/scholarship:/var/www/html/public/local/scholarship
+      - ./availability/condition/scholarship:/var/www/html/public/availability/condition/scholarship
+      - moodledata:/var/www/moodledata
+      - phpunitdata:/var/www/phpunitdata
+      - behatdata:/var/www/behatdata
+      - behatfaildump:/var/www/behatfaildump
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb
+
+  db:
+    image: mariadb:11
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-file-per-table=1
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: moodle
+      MARIADB_USER: moodle
+      MARIADB_PASSWORD: moodle
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - dbdata:/var/lib/mysql
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+volumes:
+  dbdata:
+  moodledata:
+  phpunitdata:
+  behatdata:
+  behatfaildump:

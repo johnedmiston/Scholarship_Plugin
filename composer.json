@@ -1,0 +1,22 @@
+{
+  "name": "cybermissions/moodle-scholarship-plugin",
+  "description": "Development tooling for the Moodle Scholarship plugins.",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "require-dev": {
+    "php": "^8.4",
+    "moodlehq/moodle-cs": "^3.7",
+    "phpmd/phpmd": "^2.15"
+  },
+  "config": {
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "scripts/check-quality.sh",
+    "phpcs": "phpcs --standard=phpcs.xml",
+    "phpmd": "php -d \"error_reporting=E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED\" vendor/bin/phpmd local/scholarship,availability/condition/scholarship text phpmd.xml"
+  }
+}
