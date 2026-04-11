@@ -1,5 +1,18 @@
 <?php
 // This file is part of the Cybermissions Scholarship Plugin.
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Admin dashboard for scholarship code management.
@@ -8,9 +21,10 @@
  * @author     Oliver Earl <oliver@oliverearl.co.uk>
  * @author     John Edmiston <johned@cybermissions.org>
  * @copyright  2026 Cybermissions
- * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 $configpaths = [];
 if (!empty($_SERVER['DOCUMENT_ROOT'])) {
     $documentroot = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
@@ -31,6 +45,7 @@ foreach ($configpaths as $configpath) {
 if (!$configloaded) {
     die('Moodle config.php could not be found.');
 }
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
 require_login();
 $context = context_system::instance();
@@ -79,10 +94,15 @@ echo $output->header();
 echo $output->heading(get_string('admin_title', 'local_scholarship'));
 
 if ($issuedcode !== null) {
+    $copylabel = s(get_string('copy', 'local_scholarship'));
+    $copyjs = "navigator.clipboard.writeText('" . s($issuedcode) . "');";
+    $copyjs .= " this.textContent='Copied';";
+    $copyjs .= " setTimeout(() => this.textContent='" . $copylabel . "', 2000);";
+
     $copybutton = html_writer::tag('button', get_string('copy', 'local_scholarship'), [
         'type' => 'button',
         'class' => 'btn btn-outline-primary',
-        'onclick' => "navigator.clipboard.writeText('" . s($issuedcode) . "'); this.textContent='Copied'; setTimeout(() => this.textContent='" . s(get_string('copy', 'local_scholarship')) . "', 2000);",
+        'onclick' => $copyjs,
     ]);
 
     $codeinput = html_writer::empty_tag('input', [
@@ -101,7 +121,11 @@ if ($issuedcode !== null) {
             'alert alert-success'
         ) .
         html_writer::div($codeinput . $copybutton, 'd-flex flex-wrap align-items-center gap-2 mb-2') .
-        html_writer::tag('p', get_string('copy_hint', 'local_scholarship', s($issuedemail)), ['class' => 'text-muted small']),
+        html_writer::tag(
+            'p',
+            get_string('copy_hint', 'local_scholarship', s($issuedemail)),
+            ['class' => 'text-muted small']
+        ),
         'mb-4'
     );
 }
@@ -185,12 +209,23 @@ foreach ($codes as $code) {
     ]);
 
     $actions = '';
-    if (in_array($code->status, [\local_scholarship\manager::STATUS_ISSUED, \local_scholarship\manager::STATUS_REDEEMED], true)) {
+    $revokable = [
+        \local_scholarship\manager::STATUS_ISSUED,
+        \local_scholarship\manager::STATUS_REDEEMED,
+    ];
+    if (in_array($code->status, $revokable, true)) {
         $actions = html_writer::link($revokeurl, get_string('revoke', 'local_scholarship'), [
             'class' => 'btn btn-sm btn-danger',
             'onclick' => "return confirm('" . s(get_string('confirm_revoke', 'local_scholarship')) . "');",
         ]);
     }
+
+    $timeredeemed = !empty($code->timeredeemed)
+        ? userdate($code->timeredeemed, get_string('strftimedate', 'langconfig'))
+        : get_string('never', 'local_scholarship');
+    $timeexpires = !empty($code->timeexpires)
+        ? userdate($code->timeexpires, get_string('strftimedate', 'langconfig'))
+        : get_string('never', 'local_scholarship');
 
     $row = new html_table_row([
         html_writer::tag('code', s($code->code)),
@@ -200,12 +235,15 @@ foreach ($codes as $code) {
             'badge ' . local_scholarship_status_badge_class($code->status)
         ),
         userdate($code->timecreated, get_string('strftimedate', 'langconfig')),
-        !empty($code->timeredeemed) ? userdate($code->timeredeemed, get_string('strftimedate', 'langconfig')) : get_string('never', 'local_scholarship'),
-        !empty($code->timeexpires) ? userdate($code->timeexpires, get_string('strftimedate', 'langconfig')) : get_string('never', 'local_scholarship'),
+        $timeredeemed,
+        $timeexpires,
         s($code->notes ?? ''),
         $actions,
     ]);
-    if ($code->status === \local_scholarship\manager::STATUS_REDEEMED && !empty($code->timeexpires) && $code->timeexpires < time() + (14 * DAYSECS)) {
+    $expiringsoon = $code->status === \local_scholarship\manager::STATUS_REDEEMED
+        && !empty($code->timeexpires)
+        && $code->timeexpires < time() + (14 * DAYSECS);
+    if ($expiringsoon) {
         $row->attributes['class'] = 'table-warning';
     }
     $table->data[] = $row;

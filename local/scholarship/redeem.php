@@ -1,5 +1,18 @@
 <?php
 // This file is part of the Cybermissions Scholarship Plugin.
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Student scholarship redemption page.
@@ -8,9 +21,10 @@
  * @author     Oliver Earl <oliver@oliverearl.co.uk>
  * @author     John Edmiston <johned@cybermissions.org>
  * @copyright  2026 Cybermissions
- * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 $configpaths = [];
 if (!empty($_SERVER['DOCUMENT_ROOT'])) {
     $documentroot = rtrim($_SERVER['DOCUMENT_ROOT'], DIRECTORY_SEPARATOR);
@@ -31,6 +45,7 @@ foreach ($configpaths as $configpath) {
 if (!$configloaded) {
     die('Moodle config.php could not be found.');
 }
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
 require_login();
 $context = context_system::instance();
@@ -58,7 +73,8 @@ $active = \local_scholarship\manager::get_active_scholarship((int) $USER->id);
 if ($active) {
     $expiry = userdate($active->timeexpires, get_string('strftimedate', 'langconfig'));
     echo $output->notification(
-        get_string('already_has_scholarship', 'local_scholarship') . ' ' . get_string('active_until', 'local_scholarship', $expiry),
+        get_string('already_has_scholarship', 'local_scholarship') . ' ' .
+            get_string('active_until', 'local_scholarship', $expiry),
         \core\output\notification::NOTIFY_INFO
     );
     echo $output->footer();
@@ -69,7 +85,8 @@ if ($result !== null) {
     if (!empty($result['success'])) {
         $expiry = userdate($result['expires'], get_string('strftimedate', 'langconfig'));
         echo $output->notification(
-            get_string('redeem_success', 'local_scholarship') . ' ' . get_string('active_until', 'local_scholarship', $expiry),
+            get_string('redeem_success', 'local_scholarship') . ' ' .
+                get_string('active_until', 'local_scholarship', $expiry),
             \core\output\notification::NOTIFY_SUCCESS
         );
     } else {

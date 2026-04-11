@@ -1,5 +1,18 @@
 <?php
 // This file is part of the Cybermissions Scholarship Plugin.
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_scholarship;
 
@@ -10,7 +23,7 @@ namespace local_scholarship;
  * @author     Oliver Earl <oliver@oliverearl.co.uk>
  * @author     John Edmiston <johned@cybermissions.org>
  * @copyright  2026 Cybermissions
- * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mailer {
     /**
@@ -54,7 +67,8 @@ class mailer {
             . "<p>" . get_string('email_redeemed_body_html', 'local_scholarship', $safesite) . "</p>"
             . "<p><strong>" . get_string('email_redeemed_expiry_html', 'local_scholarship', $safeexpiry) . "</strong></p>"
             . "<p>" . get_string('email_contact_admin_html', 'local_scholarship') . "</p>";
-        $bodytext = get_string('email_greeting', 'local_scholarship', $user->firstname ?? get_string('student', 'local_scholarship')) . "\n\n"
+        $firstnameplain = $user->firstname ?? get_string('student', 'local_scholarship');
+        $bodytext = get_string('email_greeting', 'local_scholarship', $firstnameplain) . "\n\n"
             . get_string('email_redeemed_body_text', 'local_scholarship', $site) . "\n"
             . get_string('email_redeemed_expiry_text', 'local_scholarship', $expirydate) . "\n";
 
@@ -82,7 +96,8 @@ class mailer {
                 'date' => $safeexpiry,
             ]) . "</p>"
             . "<p>" . get_string('email_contact_admin_html', 'local_scholarship') . "</p>";
-        $bodytext = get_string('email_greeting', 'local_scholarship', $user->firstname ?? get_string('student', 'local_scholarship')) . "\n\n"
+        $firstnameplain = $user->firstname ?? get_string('student', 'local_scholarship');
+        $bodytext = get_string('email_greeting', 'local_scholarship', $firstnameplain) . "\n\n"
             . get_string('email_expiry_warning_body_text', 'local_scholarship', (object) [
                 'site' => $site,
                 'date' => $expirydate,
@@ -106,7 +121,8 @@ class mailer {
         $bodyhtml = "<p>" . get_string('email_greeting', 'local_scholarship', $firstname) . "</p>"
             . "<p>" . get_string('email_inactivity_expired_body_html', 'local_scholarship', $safesite) . "</p>"
             . "<p>" . get_string('email_contact_admin_html', 'local_scholarship') . "</p>";
-        $bodytext = get_string('email_greeting', 'local_scholarship', $user->firstname ?? get_string('student', 'local_scholarship')) . "\n\n"
+        $firstnameplain = $user->firstname ?? get_string('student', 'local_scholarship');
+        $bodytext = get_string('email_greeting', 'local_scholarship', $firstnameplain) . "\n\n"
             . get_string('email_inactivity_expired_body_text', 'local_scholarship', $site) . "\n";
 
         return email_to_user($user, \core_user::get_noreply_user(), $subject, $bodytext, $bodyhtml);
@@ -124,6 +140,10 @@ class mailer {
             'email' => $email,
             'firstname' => get_string('student', 'local_scholarship'),
             'lastname' => '',
+            'firstnamephonetic' => '',
+            'lastnamephonetic' => '',
+            'middlename' => '',
+            'alternatename' => '',
             'maildisplay' => 1,
             'mailformat' => 1,
             'maildigest' => 0,
@@ -147,12 +167,18 @@ class mailer {
         $safesite = s($site);
         $safecode = s($code);
 
+        $codestyle = 'font-family:monospace;font-size:28px;font-weight:bold;letter-spacing:4px;'
+            . 'background:#f4f4f4;padding:16px 24px;border:2px dashed #999;'
+            . 'display:inline-block;border-radius:6px;';
+        $linkstyle = 'background:#0f6cbf;color:#fff;padding:12px 24px;border-radius:4px;'
+            . 'text-decoration:none;font-weight:bold;display:inline-block;';
+
         return "<p>" . get_string('email_code_intro_html', 'local_scholarship', $safesite) . "</p>"
             . "<p><strong>" . get_string('email_code_label', 'local_scholarship') . "</strong></p>"
             . "<div style=\"margin:24px 0;text-align:center;\">"
-            . "<span style=\"font-family:monospace;font-size:28px;font-weight:bold;letter-spacing:4px;background:#f4f4f4;padding:16px 24px;border:2px dashed #999;display:inline-block;border-radius:6px;\">"
+            . "<span style=\"" . $codestyle . "\">"
             . $safecode . "</span></div>"
-            . "<p><a href=\"" . $safeurl . "\" style=\"background:#0f6cbf;color:#fff;padding:12px 24px;border-radius:4px;text-decoration:none;font-weight:bold;display:inline-block;\">"
+            . "<p><a href=\"" . $safeurl . "\" style=\"" . $linkstyle . "\">"
             . get_string('email_redeem_link', 'local_scholarship') . "</a></p>"
             . "<p style=\"color:#666;font-size:13px;\">"
             . get_string('email_redeem_fallback_html', 'local_scholarship', $safeurl) . "<br>"

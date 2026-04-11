@@ -11,6 +11,13 @@ services:
       - ./local/scholarship:/var/www/html/public/local/scholarship
       - ./availability/condition/scholarship:/var/www/html/public/availability/condition/scholarship
       - moodledata:/var/www/moodledata
+      - phpunitdata:/var/www/phpunitdata
+      - behatdata:/var/www/behatdata
+      - behatfaildump:/var/www/behatfaildump
+
+  selenium:
+    image: selenium/standalone-chrome:latest
+    shm_size: 2gb
 
   db:
     image: mariadb:11
@@ -40,3 +47,6 @@ services:
 volumes:
   dbdata:
   moodledata:
+  phpunitdata:
+  behatdata:
+  behatfaildump:

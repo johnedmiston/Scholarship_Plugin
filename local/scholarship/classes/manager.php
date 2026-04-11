@@ -1,5 +1,18 @@
 <?php
 // This file is part of the Cybermissions Scholarship Plugin.
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 namespace local_scholarship;
 
@@ -10,7 +23,7 @@ namespace local_scholarship;
  * @author     Oliver Earl <oliver@oliverearl.co.uk>
  * @author     John Edmiston <johned@cybermissions.org>
  * @copyright  2026 Cybermissions
- * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class manager {
     /** @var string Code has been issued but not redeemed. */
@@ -115,10 +128,20 @@ class manager {
             return self::fail_redemption($log, $record, 'revoked', $genericinvalid);
         }
         if ($record->status === self::STATUS_EXPIRED) {
-            return self::fail_redemption($log, $record, 'expired', get_string('error_code_expired', 'local_scholarship'));
+            return self::fail_redemption(
+                $log,
+                $record,
+                'expired',
+                get_string('error_code_expired', 'local_scholarship')
+            );
         }
         if ($record->status === self::STATUS_REDEEMED) {
-            return self::fail_redemption($log, $record, 'already_redeemed', get_string('error_already_redeemed', 'local_scholarship'));
+            return self::fail_redemption(
+                $log,
+                $record,
+                'already_redeemed',
+                get_string('error_already_redeemed', 'local_scholarship')
+            );
         }
 
         if (!empty($record->timeissueexpires) && time() > $record->timeissueexpires) {
@@ -131,7 +154,12 @@ class manager {
         }
 
         if (self::user_has_scholarship((int) $user->id)) {
-            return self::fail_redemption($log, $record, 'already_redeemed', get_string('error_user_already_has_scholarship', 'local_scholarship'));
+            return self::fail_redemption(
+                $log,
+                $record,
+                'already_redeemed',
+                get_string('error_user_already_has_scholarship', 'local_scholarship')
+            );
         }
 
         $now = time();

@@ -95,3 +95,34 @@ If your Moodle checkout does not use a `public/` directory, copy the plugins to 
 2. Confirm the inactivity, unredeemed-code, and warning-day settings.
 3. Go to Site administration -> Server -> Scheduled tasks and confirm `Expire scholarship codes` is enabled.
 4. On each paid quiz/exam, configure Restrict access to match `ANY` of payment access or `Scholarship` access.
+
+## Quality Checks
+
+The repository is wired for Moodle-native plugin QA:
+
+- PHP syntax checks run inside the Moodle Docker PHP container.
+- PHPCS uses the stricter `moodle-extra` ruleset through `moodlehq/moodle-cs`.
+- PHPMD runs a Moodle-tuned maintainability ruleset over both plugins.
+- PHPUnit runs through Moodle's own test bootstrap.
+- Behat is configured for Moodle acceptance tests, with Selenium available for future JavaScript scenarios.
+
+Set up the tooling and Moodle test sites:
+
+```bash
+./scripts/setup-quality.sh
+```
+
+Run the default checks:
+
+```bash
+./scripts/check-quality.sh
+```
+
+Run the Behat smoke scenarios as well:
+
+```bash
+RUN_BEHAT=1 ./scripts/check-quality.sh
+```
+
+The setup script adds the local PHPUnit and Behat settings to `.dev/moodle/config.php`.
+Because `.dev/` is ignored, rerun `./scripts/configure-moodle-tests.sh` after recreating the Moodle checkout.
