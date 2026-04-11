@@ -1,6 +1,6 @@
 services:
   web:
-    image: moodlehq/moodle-php-apache:8.3
+    image: moodlehq/moodle-php-apache:8.4
     ports:
       - "8080:80"
     depends_on:
