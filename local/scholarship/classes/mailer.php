@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of the Cybermissions Scholarship Plugin.
 
 namespace local_scholarship;
 
@@ -7,8 +7,10 @@ namespace local_scholarship;
  * Email delivery helpers for scholarship messages.
  *
  * @package    local_scholarship
- * @copyright  2026 Scholarship Plugin contributors
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @author     Oliver Earl <oliver@oliverearl.co.uk>
+ * @author     John Edmiston <johned@cybermissions.org>
+ * @copyright  2026 Cybermissions
+ * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
  */
 class mailer {
     /**

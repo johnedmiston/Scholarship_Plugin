@@ -1,12 +1,14 @@
 <?php
-// This file is part of Moodle - http://moodle.org/
+// This file is part of the Cybermissions Scholarship Plugin.
 
 /**
  * Settings for local_scholarship.
  *
  * @package    local_scholarship
- * @copyright  2026 Scholarship Plugin contributors
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @author     Oliver Earl <oliver@oliverearl.co.uk>
+ * @author     John Edmiston <johned@cybermissions.org>
+ * @copyright  2026 Cybermissions
+ * @license    http://www.gnu.org/licenses/old-licenses/gpl-2.0.html GNU GPL v2
  */
 
 defined('MOODLE_INTERNAL') || die();
