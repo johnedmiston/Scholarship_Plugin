@@ -4,6 +4,7 @@
   "type": "project",
   "license": "GPL-3.0-or-later",
   "require-dev": {
+    "php": "^8.4",
     "moodlehq/moodle-cs": "^3.7",
     "phpmd/phpmd": "^2.15"
   },
