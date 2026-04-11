@@ -22,6 +22,8 @@ use PHPUnit\Framework\Attributes\Group;
  * Tests for the scholarship availability condition.
  *
  * @package    availability_scholarship
+ * @author     Oliver Earl <oliver@oliverearl.co.uk>
+ * @author     John Edmiston <johned@cybermissions.org>
  * @copyright  2026 Cybermissions
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -71,6 +73,51 @@ final class condition_test extends \advanced_testcase {
 
         $this->assertTrue($condition->is_available(false, $info, true, $student->id));
         $this->assertFalse($condition->is_available(true, $info, true, $student->id));
+    }
+
+    /**
+     * Expired scholarship records do not grant access.
+     */
+    public function test_is_available_denies_expired_scholarship(): void {
+        $this->resetAfterTest();
+
+        $generator = $this->getDataGenerator();
+        $scholarshipgenerator = $generator->get_plugin_generator('local_scholarship');
+        $course = $generator->create_course();
+        $student = $generator->create_user(['email' => 'student@example.com']);
+        $info = new \core_availability\mock_info($course, $student->id);
+        $condition = new condition((object) []);
+
+        $scholarshipgenerator->create_code([
+            'code' => 'EXPIREDCONDITION',
+            'email' => 'student@example.com',
+            'userid' => $student->id,
+            'status' => \local_scholarship\manager::STATUS_REDEEMED,
+            'timeexpires' => time() - DAYSECS,
+        ]);
+
+        $this->assertFalse($condition->is_available(false, $info, true, $student->id));
+        $this->assertTrue($condition->is_available(true, $info, true, $student->id));
+    }
+
+    /**
+     * Descriptions reflect normal and inverted conditions.
+     */
+    public function test_descriptions_use_language_strings(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $info = new \core_availability\mock_info($course);
+        $condition = new condition((object) []);
+
+        $this->assertSame(
+            get_string('condition_description', 'availability_scholarship'),
+            $condition->get_description(false, false, $info)
+        );
+        $this->assertSame(
+            get_string('condition_description_not', 'availability_scholarship'),
+            $condition->get_standalone_description(false, true, $info)
+        );
     }
 
     /**

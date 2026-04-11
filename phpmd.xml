@@ -17,6 +17,7 @@
         <exclude name="NPathComplexity"/>
         <exclude name="ExcessiveClassLength"/>
         <exclude name="ExcessiveMethodLength"/>
+        <exclude name="TooManyPublicMethods"/>
     </rule>
 
     <rule ref="rulesets/design.xml"/>
