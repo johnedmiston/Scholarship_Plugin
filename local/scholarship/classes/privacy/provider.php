@@ -98,7 +98,8 @@ class provider implements
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
 
-        if (!in_array(SYSCONTEXTID, $contextlist->get_contextids(), true)) {
+        $systemcontextid = (int) \context_system::instance()->id;
+        if (!in_array($systemcontextid, array_map('intval', $contextlist->get_contextids()), true)) {
             return;
         }
 
@@ -150,7 +151,8 @@ class provider implements
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
 
-        if (!in_array(SYSCONTEXTID, $contextlist->get_contextids(), true)) {
+        $systemcontextid = (int) \context_system::instance()->id;
+        if (!in_array($systemcontextid, array_map('intval', $contextlist->get_contextids()), true)) {
             return;
         }
 

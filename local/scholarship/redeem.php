@@ -70,7 +70,7 @@ echo $output->header();
 echo $output->heading(get_string('redeem_title', 'local_scholarship'));
 
 $active = \local_scholarship\manager::get_active_scholarship((int) $USER->id);
-if ($active) {
+if ($active && $result === null) {
     $expiry = userdate($active->timeexpires, get_string('strftimedate', 'langconfig'));
     echo $output->notification(
         get_string('already_has_scholarship', 'local_scholarship') . ' ' .
