@@ -1,4 +1,97 @@
-Design a scholarship plugin for Moodle 5.1 the prompt I gave cLaude was as follows: I would like to buil a scholarship plugin for Moodle5.1 that allows scholarships to be granted to needy students. Currently we hae students paying $7 for each exam. This is regulated by the Availability plug in for Moodle, so the exam becomes available once the student pays. We would like to keep the Availability plugin for normal students but also be bale to offer ascholarship to needy students. We would alos like this to operate so we give them a one-time code that they can use and all theire xmas are free. Tghis code must not be able to be transferred between students.
-The output from Claude is in the files.
-I am unsure if the Clause code / ideas are viable.
-I need someone to chcek what Claude AI has done then to implement it so that we can have a scholarship plugin for Moodel.
+# Moodle Scholarship Plugin
+
+This repository contains two Moodle 5.1 plugins that work together:
+
+- `local/scholarship`: issues, emails, redeems, revokes, and expires scholarship codes.
+- `availability/condition/scholarship`: adds a Restrict access condition so quizzes/exams can unlock when the student has an active scholarship.
+
+The original design brief is in `docs/moodle-scholarship-plugin.md`.
+
+## Development Bootstrap
+
+The repo includes a Docker-based Moodle development scaffold. It keeps Moodle core in `.dev/moodle` and symlinks these plugins into the correct Moodle plugin directories.
+
+The bootstrap script runs `scripts/link-plugins.sh` for you. You only need to run `scripts/link-plugins.sh` manually if you already have a Moodle checkout and want to relink these plugins into it.
+
+The Docker setup also bind-mounts this repo's plugin source directories into the container so those symlinks resolve correctly inside Moodle.
+
+```bash
+./scripts/bootstrap-moodle.sh
+docker compose up -d
+docker compose exec web php admin/cli/install.php \
+  --wwwroot=http://localhost:8080 \
+  --dataroot=/var/www/moodledata \
+  --dbtype=mariadb \
+  --dbhost=db \
+  --dbname=moodle \
+  --dbuser=moodle \
+  --dbpass=moodle \
+  --fullname="Scholarship Dev" \
+  --shortname="Scholarship" \
+  --adminuser=admin \
+  --adminpass='Admin123!' \
+  --adminemail=admin@example.com \
+  --non-interactive \
+  --agree-license
+docker compose exec web php admin/cli/upgrade.php --non-interactive
+docker compose exec web php admin/cli/cfg.php --name=smtphosts --set=mailpit:1025
+docker compose exec web php admin/cli/cfg.php --name=noreplyaddress --set=noreply@example.com
+```
+
+Then visit `http://localhost:8080` and log in with `admin` / `Admin123!`.
+
+Mailpit is available at `http://localhost:8025`. The CLI config above sends Moodle email to Mailpit and sets a valid development no-reply address. Without those settings Moodle may use PHP mail instead of Mailpit, or reject email because `noreply@localhost` is not a valid sender address.
+
+If the Moodle installer reports `!! unicode !!`, the database was created before the MariaDB UTF-8 defaults were applied. For an empty failed install, the simplest fix is to recreate the dev database volume:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+If you want to preserve the existing database, alter the database default instead:
+
+```bash
+docker compose exec db mariadb -uroot -proot -e "ALTER DATABASE moodle CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+## Linking Plugins Manually
+
+If you already have a Moodle checkout, point `MOODLE_DIR` at it and run the linker:
+
+```bash
+MOODLE_DIR=/path/to/moodle ./scripts/link-plugins.sh
+```
+
+For Moodle 5.1 checkouts with a `public/` webroot, the script links into:
+
+```text
+/path/to/moodle/public/local/scholarship
+/path/to/moodle/public/availability/condition/scholarship
+```
+
+For older/non-public checkouts, it links into:
+
+```text
+/path/to/moodle/local/scholarship
+/path/to/moodle/availability/condition/scholarship
+```
+
+## Manual Installation
+
+For Moodle 5.1+, plugin directories live below Moodle's webroot, usually `public/`:
+
+```bash
+cp -R local/scholarship /path/to/moodle/public/local/scholarship
+cp -R availability/condition/scholarship /path/to/moodle/public/availability/condition/scholarship
+php /path/to/moodle/admin/cli/upgrade.php --non-interactive
+```
+
+If your Moodle checkout does not use a `public/` directory, copy the plugins to `/path/to/moodle/local/scholarship` and `/path/to/moodle/availability/condition/scholarship` instead.
+
+## Moodle Setup
+
+1. Go to Site administration -> Plugins -> Local plugins -> Scholarship Manager.
+2. Confirm the inactivity, unredeemed-code, and warning-day settings.
+3. Go to Site administration -> Server -> Scheduled tasks and confirm `Expire scholarship codes` is enabled.
+4. On each paid quiz/exam, configure Restrict access to match `ANY` of payment access or `Scholarship` access.
