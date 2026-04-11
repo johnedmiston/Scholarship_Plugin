@@ -126,3 +126,11 @@ RUN_BEHAT=1 ./scripts/check-quality.sh
 
 The setup script adds the local PHPUnit and Behat settings to `.dev/moodle/config.php`.
 Because `.dev/` is ignored, rerun `./scripts/configure-moodle-tests.sh` after recreating the Moodle checkout.
+
+## License
+
+This project is released under the GNU General Public License v3.0 or later. See [`LICENSE`](LICENSE) for the full license text.
+
+Copyright &copy; 2026 Cybermissions.
+
+Cybermissions is a Christian nonprofit using computers and the Internet to support evangelism, discipleship, theological training, counseling, and leadership development. Learn more at [Cybermissions.org](https://cybermissions.org/).
